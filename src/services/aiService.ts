@@ -1,9 +1,22 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { InterviewRule, Dimension, Question } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+let aiInstance: GoogleGenAI | null = null;
+
+function getAI() {
+  if (!aiInstance) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error("GEMINI_API_KEY is not defined. Please set it in your environment variables.");
+      // We return a dummy or throw a more descriptive error when used
+    }
+    aiInstance = new GoogleGenAI({ apiKey: apiKey || "MISSING_KEY" });
+  }
+  return aiInstance;
+}
 
 export async function generateInterviewContent(rule: Partial<InterviewRule>): Promise<{ dimensions: Dimension[], questions: Question[] }> {
+  const ai = getAI();
   const prompt = `
     Based on the following job information, generate 3-5 interview dimensions and 2-3 questions for each dimension.
     Job Name: ${rule.jobName}
@@ -72,6 +85,7 @@ export async function generateInterviewContent(rule: Partial<InterviewRule>): Pr
 }
 
 export async function regenerateQuestion(dimension: Dimension, existingQuestions: Question[]): Promise<Question> {
+  const ai = getAI();
   const prompt = `
     Generate a new interview question for the dimension: "${dimension.name}".
     Avoid these existing questions: ${existingQuestions.map(q => q.text).join(", ")}.
@@ -107,6 +121,7 @@ export async function regenerateQuestion(dimension: Dimension, existingQuestions
 }
 
 export async function generateScript(jobName: string, type: 'opening' | 'closing'): Promise<string> {
+  const ai = getAI();
   const prompt = type === 'opening' 
     ? `Generate a professional and welcoming opening script for an AI interview for the position of "${jobName}". Keep it under 100 words.`
     : `Generate a professional and polite closing script for an AI interview for the position of "${jobName}". Keep it under 100 words.`;
